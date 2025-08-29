@@ -1,0 +1,200 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  role          Role     @default(USER)
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  passwordHash  String
+  fullName      String
+  phone         String?  @unique
+  avatarUrl     String?
+  bio           String?
+  listings      Property[]
+  favorites     Favorite[]
+  leads         Lead[]        @relation("UserLeads")
+  viewings      Viewing[]     @relation("UserViewings")
+  reviews       Review[]
+  isActive      Boolean @default(true)
+}
+
+enum Role {
+  USER
+  OWNER
+  ADMIN
+}
+
+model Address {
+  id        String   @id @default(cuid())
+  line1     String
+  line2     String?
+  locality  String?
+  city      String
+  state     String
+  country   String
+  pincode   String?
+  lat       Float?
+  lng       Float?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  property  Property?
+}
+
+model Property {
+  id            String          @id @default(cuid())
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  ownerId       String
+  owner         User            @relation(fields: [ownerId], references: [id])
+  title         String
+  description   String
+  type          PropertyType
+  bhk           Int?
+  bedrooms      Int?
+  bathrooms     Int?
+  furnishing    Furnishing      @default(UNFURNISHED)
+  carpetAreaSqFt Int?
+  builtUpAreaSqFt Int?
+  rent          Int
+  deposit       Int?
+  maintenance   Int?
+  availableFrom DateTime?
+  addressId     String
+  address       Address         @relation(fields: [addressId], references: [id])
+  images        PropertyImage[]
+  amenities     PropertyAmenity[]
+  status        ListingStatus   @default(ACTIVE)
+  listedAt      DateTime        @default(now())
+  favorites     Favorite[]
+  leads         Lead[]
+  reviews       Review[]
+}
+
+enum PropertyType {
+  APARTMENT
+  HOUSE
+  ROOM
+  PG
+  HOSTEL
+}
+
+enum Furnishing {
+  UNFURNISHED
+  SEMI_FURNISHED
+  FULLY_FURNISHED
+}
+
+enum ListingStatus {
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+model PropertyImage {
+  id         String   @id @default(cuid())
+  url        String
+  key        String?
+  order      Int      @default(0)
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id])
+}
+
+model Amenity {
+  id    String @id @default(cuid())
+  name  String @unique
+  icon  String?
+  props PropertyAmenity[]
+}
+
+model PropertyAmenity {
+  id         String   @id @default(cuid())
+  propertyId String
+  amenityId  String
+  property   Property @relation(fields: [propertyId], references: [id])
+  amenity    Amenity  @relation(fields: [amenityId], references: [id])
+
+  @@unique([propertyId, amenityId])
+}
+
+model Favorite {
+  id         String   @id @default(cuid())
+  userId     String
+  propertyId String
+  user       User     @relation(fields: [userId], references: [id])
+  property   Property @relation(fields: [propertyId], references: [id])
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, propertyId])
+}
+
+model Lead {
+  id         String   @id @default(cuid())
+  createdAt  DateTime @default(now())
+  status     LeadStatus @default(OPEN)
+  message    String?
+  userId     String?
+  email      String?
+  phone      String?
+  name       String?
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id])
+  user       User?    @relation("UserLeads", fields: [userId], references: [id])
+  viewings   Viewing[]
+}
+
+enum LeadStatus {
+  OPEN
+  CONTACTED
+  SCHEDULED
+  CLOSED
+}
+
+model Viewing {
+  id         String   @id @default(cuid())
+  scheduledAt DateTime
+  notes      String?
+  leadId     String
+  lead       Lead     @relation(fields: [leadId], references: [id])
+  createdBy  String
+  attendeeId String?
+  attendee   User?    @relation("UserViewings", fields: [attendeeId], references: [id])
+  status     ViewingStatus @default(PENDING)
+}
+
+enum ViewingStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  createdAt  DateTime @default(now())
+  rating     Int
+  comment    String?
+  userId     String
+  propertyId String
+  user       User     @relation(fields: [userId], references: [id])
+  property   Property @relation(fields: [propertyId], references: [id])
+
+  @@unique([userId, propertyId])
+}
+
+model City {
+  id     String @id @default(cuid())
+  name   String @unique
+  state  String?
+  lat    Float?
+  lng    Float?
+  weight Int    @default(0)
+}

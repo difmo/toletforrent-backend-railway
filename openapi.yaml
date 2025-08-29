@@ -1,0 +1,28 @@
+openapi: 3.0.3
+info:
+  title: Toletforrent API
+  version: 1.0.0
+servers:
+  - url: http://localhost:4000/api/v1
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: OK
+  /auth/register:
+    post:
+      summary: Register
+      responses:
+        "201": { description: Created }
+  /auth/login:
+    post:
+      summary: Login
+      responses:
+        "200": { description: OK }
+  /listings/search:
+    get:
+      summary: Search listings
+      responses:
+        "200": { description: OK }
